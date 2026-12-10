@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Absensi Aster</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f4c5c">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --ink:#16262b; --muted:#5d6f74; --paper:#eef2f1; --card:#ffffff; --line:#d3dcdb;
+    --brand:#0f4c5c; --brand-ink:#ffffff; --ok:#17794f; --ok-bg:#dff3e8;
+    --bad:#b3261e; --bad-bg:#fbe3e1; --warn:#8a5a00; --warn-bg:#fbefd2;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:16px;line-height:1.45}
+  body{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+  .wrap{max-width:480px;margin:0 auto;padding:16px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:8px 2px 14px}
+  header h1{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+  header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  .clock{text-align:right;font-variant-numeric:tabular-nums}
+  .clock b{display:block;font-size:30px;line-height:1;letter-spacing:-.02em}
+  .clock span{font-size:13px;color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  label.f{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+  input[type=text]{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  input[type=text]:focus{outline:3px solid #9fd0db;border-color:var(--brand)}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--paper);padding:4px;border-radius:12px;margin-bottom:14px}
+  .seg button{font:inherit;font-weight:600;padding:11px 8px;border:0;border-radius:9px;background:transparent;color:var(--muted)}
+  .seg button[aria-pressed=true]{background:var(--brand);color:var(--brand-ink)}
+  .hint{margin:8px 0 0;font-size:13.5px;color:var(--muted)}
+  .geo{display:flex;gap:12px;align-items:center}
+  .dot{flex:none;width:14px;height:14px;border-radius:50%;background:#9aa9ad}
+  .geo.in .dot{background:var(--ok)} .geo.out .dot{background:var(--bad)}
+  .geo strong{display:block;font-size:16px}
+  .geo small{color:var(--muted);font-size:13px}
+  .geo.in{border-color:#9bd3b6;background:var(--ok-bg)} .geo.out{border-color:#efb3ae;background:var(--bad-bg)}
+  .cam{position:relative;border-radius:12px;overflow:hidden;background:#0d1b1f;aspect-ratio:3/4;display:grid;place-items:center}
+  .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+  .cam .off{color:#b9c8cc;text-align:center;padding:20px;font-size:14px}
+  .cam .off button{margin-top:10px}
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .btn{font:inherit;font-weight:700;font-size:17px;padding:16px 10px;border-radius:12px;border:0;color:#fff;background:var(--brand)}
+  .btn.out{background:#3b3f58}
+  .btn.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand);font-size:15px;padding:10px 14px}
+  .btn:disabled{opacity:.4}
+  .btn:active:not(:disabled){transform:translateY(1px)}
+  .result{display:none;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:15.5px}
+  .result.show{display:block}
+  .result.ok{background:var(--ok-bg);color:#0d4b31;border:1px solid #9bd3b6}
+  .result.err{background:var(--bad-bg);color:#6e1712;border:1px solid #efb3ae}
+  .modal{position:fixed;inset:0;background:rgba(10,20,24,.65);display:none;align-items:flex-end;justify-content:center;z-index:10}
+  .modal.show{display:flex}
+  .sheet{background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+  .sheet img{width:100%;border-radius:10px;display:block;max-height:52vh;object-fit:contain;background:#0d1b1f}
+  .sheet h2{margin:0 0 4px;font-size:18px}
+  .sheet p{margin:0 0 12px;color:var(--muted);font-size:14.5px}
+  .row{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:12px}
+  .spin{display:inline-block;width:16px;height:16px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:r .7s linear infinite;vertical-align:-3px;margin-right:6px}
+  @keyframes r{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.spin{animation-duration:2s}}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 0 18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Absensi Aster</h1>
+      <p id="tgl">&nbsp;</p>
+    </div>
+    <div class="clock"><b id="jam">--:--</b><span>WIB</span></div>
+  </header>
+
+  <div id="result" class="result" role="status"></div>
+
+  <div class="card">
+    <div class="seg" role="group" aria-label="Jabatan">
+      <button id="r-sec" aria-pressed="true">Security</button>
+      <button id="r-cln" aria-pressed="false">Kebersihan</button>
+    </div>
+    <label class="f" for="nama">Nama</label>
+    <input id="nama" type="text" autocomplete="name" autocapitalize="words" placeholder="Ketik nama lengkap">
+    <p class="hint" id="jadwal"></p>
+  </div>
+
+  <div id="geo" class="card geo">
+    <span class="dot"></span>
+    <div>
+      <strong id="geoTitle">Mencari lokasi…</strong>
+      <small id="geoSub">Izinkan akses lokasi di HP.</small>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted style="display:none"></video>
+      <div class="off" id="camOff">
+        Kamera belum aktif.<br>
+        <button class="btn ghost" id="camBtn">Aktifkan kamera</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="bMasuk" disabled>Absen masuk</button>
+      <button class="btn out" id="bKeluar" disabled>Absen keluar</button>
+    </div>
+    <p class="hint">Foto selfie diambil saat tombol ditekan. Tanggal dan jam terisi otomatis.</p>
+  </div>
+
+  <footer>Absen hanya bisa dilakukan dalam radius <span id="rad">500</span> meter dari Aster.</footer>
+</div>
+
+<input type="file" id="fileFallback" accept="image/*" capture="user" hidden>
+
+<div class="modal" id="modal">
+  <div class="sheet">
+    <h2 id="mTitle">Kirim absen?</h2>
+    <p id="mSub"></p>
+    <img id="mImg" alt="Foto absen">
+    <div class="row">
+      <button class="btn ghost" id="mUlang">Foto ulang</button>
+      <button class="btn" id="mKirim">Kirim</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====== PENGATURAN ====== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxlTh1pIIGiT3KOy35QuGj8nkhDHvn7H0512MICiTuO9Bt7JxXP92ElxrCPbhpBUjObIA/exec';
+const ASTER   = { lat: -6.9789984811900165, lng: 107.67441391478938 };
+const RADIUS_M = 500;
+const MAX_AKURASI_M = 150;   // GPS dengan akurasi lebih buruk dari ini ditolak
+/* ======================== */
+
+const $ = id => document.getElementById(id);
+const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'];
+const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+
+let jabatan = localStorage.getItem('jabatan') || 'security';
+let pos = null, jarak = null, stream = null, pending = null, sending = false;
+
+$('rad').textContent = RADIUS_M;
+$('nama').value = localStorage.getItem('nama') || '';
+
+/* ---- jam & tanggal (hanya tampilan; yang tersimpan memakai waktu server) ---- */
+function wib(){ return new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Jakarta'})); }
+function tick(){
+  const d = wib(), p = n => String(n).padStart(2,'0');
+  $('jam').textContent = p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  $('tgl').textContent = HARI[d.getDay()]+', '+d.getDate()+' '+BULAN[d.getMonth()]+' '+d.getFullYear();
+  updateJadwal();
+}
+setInterval(tick,1000);
+
+function updateJadwal(){
+  const d = wib(), m = d.getHours()*60+d.getMinutes();
+  if(jabatan==='security'){
+    const siang = m>=390 && m<1110;
+    $('jadwal').textContent = 'Shift siang 07.00–19.00, shift malam 19.00–07.00. Saat ini terbaca: shift '+(siang?'siang':'malam')+'.';
+  }else{
+    $('jadwal').textContent = 'Jadwal kebersihan: Senin–Sabtu, 08.00–12.00.';
+  }
+}
+
+/* ---- pilih jabatan ---- */
+function setJabatan(j){
+  jabatan = j; localStorage.setItem('jabatan', j);
+  $('r-sec').setAttribute('aria-pressed', j==='security');
+  $('r-cln').setAttribute('aria-pressed', j==='kebersihan');
+  updateJadwal();
+}
+$('r-sec').onclick = () => setJabatan('security');
+$('r-cln').onclick = () => setJabatan('kebersihan');
+setJabatan(jabatan);
+$('nama').addEventListener('input', e => { localStorage.setItem('nama', e.target.value); refresh(); });
+
+/* ---- lokasi ---- */
+function haversine(a,b,c,d){
+  const R=6371000, t=x=>x*Math.PI/180;
+  const dLat=t(c-a), dLng=t(d-b);
+  const h=Math.sin(dLat/2)**2+Math.cos(t(a))*Math.cos(t(c))*Math.sin(dLng/2)**2;
+  return 2*R*Math.asin(Math.sqrt(h));
+}
+function setGeo(cls,title,sub){
+  $('geo').className='card geo '+cls; $('geoTitle').textContent=title; $('geoSub').textContent=sub;
+}
+function startGeo(){
+  if(!navigator.geolocation){ setGeo('out','Lokasi tidak didukung','Pakai HP/browser yang mendukung GPS.'); return; }
+  navigator.geolocation.watchPosition(p=>{
+    pos = p.coords;
+    jarak = haversine(pos.latitude,pos.longitude,ASTER.lat,ASTER.lng);
+    const akurat = Math.round(pos.accuracy);
+    if(pos.accuracy > MAX_AKURASI_M){
+      setGeo('out','Sinyal GPS lemah','Akurasi ±'+akurat+' m. Pindah ke tempat terbuka lalu tunggu sebentar.');
+    }else if(jarak<=RADIUS_M){
+      setGeo('in','Di dalam area absen','Jarak ke Aster '+Math.round(jarak)+' m (akurasi ±'+akurat+' m)');
+    }else{
+      setGeo('out','Di luar area absen','Jarak ke Aster '+Math.round(jarak)+' m, maksimal '+RADIUS_M+' m');
+    }
+    refresh();
+  }, err=>{
+    pos=null; jarak=null;
+    const msg = err.code===1 ? 'Izin lokasi ditolak. Aktifkan di pengaturan aplikasi/HP.' : 'Lokasi belum bisa dibaca. Nyalakan GPS.';
+    setGeo('out','Lokasi tidak tersedia', msg); refresh();
+  }, {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+}
+function lokasiOk(){ return pos && jarak!==null && jarak<=RADIUS_M && pos.accuracy<=MAX_AKURASI_M; }
+
+function refresh(){
+  const siap = lokasiOk() && $('nama').value.trim().length>=2 && !sending;
+  $('bMasuk').disabled = !siap; $('bKeluar').disabled = !siap;
+}
+
+/* ---- kamera ---- */
+async function startCam(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280},height:{ideal:960}},audio:false});
+    const v=$('video'); v.srcObject=stream; v.style.display='block'; $('camOff').style.display='none'; await v.play();
+  }catch(e){
+    stream=null;
+    $('camOff').innerHTML='Kamera tidak bisa dibuka.<br>Foto akan diambil lewat aplikasi kamera HP saat tombol ditekan.';
+  }
+}
+$('camBtn').onclick = startCam;
+
+function stamp(ctx,w,h,label){
+  const d=wib(), p=n=>String(n).padStart(2,'0');
+  const t = d.getDate()+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  const size=Math.round(w/28);
+  ctx.font='600 '+size+'px system-ui,sans-serif';
+  const lines=[label, t+' WIB'];
+  if(pos) lines.push(pos.latitude.toFixed(5)+', '+pos.longitude.toFixed(5));
+  const bh=lines.length*size*1.35+size*.6;
+  ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(0,h-bh,w,bh);
+  ctx.fillStyle='#fff'; ctx.textBaseline='top';
+  lines.forEach((l,i)=>ctx.fillText(l,size*.6,h-bh+size*.3+i*size*1.35));
+}
+function drawToDataUrl(src,sw,sh,mirror,label){
+  const W=720, H=Math.round(W*sh/sw);
+  const c=document.createElement('canvas'); c.width=W; c.height=H;
+  const x=c.getContext('2d');
+  if(mirror){ x.translate(W,0); x.scale(-1,1); }
+  x.drawImage(src,0,0,W,H);
+  if(mirror){ x.setTransform(1,0,0,1,0,0); }
+  stamp(x,W,H,label);
+  return c.toDataURL('image/jpeg',0.72);
+}
+function ambilFoto(label){
+  return new Promise((resolve,reject)=>{
+    const v=$('video');
+    if(stream && v.videoWidth){
+      resolve(drawToDataUrl(v,v.videoWidth,v.videoHeight,true,label)); return;
+    }
+    const f=$('fileFallback'); f.value='';
+    f.onchange=()=>{
+      const file=f.files[0]; if(!file){reject(new Error('batal'));return;}
+      const img=new Image();
+      img.onload=()=>resolve(drawToDataUrl(img,img.naturalWidth,img.naturalHeight,false,label));
+      img.onerror=()=>reject(new Error('Foto tidak terbaca'));
+      img.src=URL.createObjectURL(file);
+    };
+    f.click();
+  });
+}
+
+/* ---- kirim ---- */
+function tampil(msg,ok){
+  const r=$('result'); r.textContent=msg; r.className='result show '+(ok?'ok':'err');
+  r.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function mulai(jenis){
+  const nama=$('nama').value.trim();
+  if(API_URL.startsWith('GANTI')){ tampil('URL server belum diisi di file index.html (API_URL).',false); return; }
+  try{
+    const foto=await ambilFoto(nama+' · '+(jenis==='masuk'?'Masuk':'Keluar'));
+    pending={jenis,foto,nama};
+    $('mTitle').textContent='Kirim absen '+jenis+'?';
+    $('mSub').textContent=nama+' · '+(jabatan==='security'?'Security':'Kebersihan');
+    $('mImg').src=foto; $('modal').classList.add('show');
+  }catch(e){ if(e.message!=='batal') tampil(e.message,false); }
+}
+$('bMasuk').onclick=()=>mulai('masuk');
+$('bKeluar').onclick=()=>mulai('keluar');
+$('mUlang').onclick=()=>{ $('modal').classList.remove('show'); const j=pending&&pending.jenis; pending=null; if(j) mulai(j); };
+
+$('mKirim').onclick=async()=>{
+  if(!pending||sending) return;
+  if(!lokasiOk()){ $('modal').classList.remove('show'); tampil('Lokasi di luar area atau belum akurat.',false); return; }
+  sending=true; refresh();
+  const btn=$('mKirim'); const asli=btn.textContent; btn.innerHTML='<span class="spin"></span>Mengirim'; btn.disabled=true;
+  try{
+    const res=await fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({jenis:pending.jenis,nama:pending.nama,jabatan,lat:pos.latitude,lng:pos.longitude,akurasi:pos.accuracy,foto:pending.foto})});
+    const j=await res.json();
+    $('modal').classList.remove('show');
+    tampil(j.msg||(j.ok?'Berhasil.':'Gagal.'), !!j.ok);
+  }catch(e){
+    $('modal').classList.remove('show');
+    tampil('Gagal terhubung ke server. Periksa sinyal internet lalu coba lagi.',false);
+  }finally{
+    sending=false; pending=null; btn.textContent=asli; btn.disabled=false; refresh();
+  }
+};
+
+tick(); startGeo(); startCam();
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
